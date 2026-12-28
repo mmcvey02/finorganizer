@@ -71,16 +71,25 @@ class LedgerTests(unittest.TestCase):
         L.delete_transaction(self.c, in_id)
         self.assertEqual(L.list_transactions(self.c, account_id=self.chk)[0]["payee"], "Payroll")
 
-    def test_budget_status_and_copy(self):
-        L.set_budget(self.c, self.groceries, "2026-03", 40000)
+    def test_budget_is_the_same_every_month(self):
+        L.set_budget(self.c, self.groceries, 40000)
         L.add_transaction(self.c, self.chk, "2026-03-10", -45000, "Market", self.groceries)
         L.add_transaction(self.c, self.chk, "2026-03-11", 5000, "Refund", self.groceries)
+        L.add_transaction(self.c, self.chk, "2026-04-02", -10000, "Market", self.groceries)
         (b,) = L.budget_status(self.c, "2026-03")
-        self.assertEqual((b["spent_cents"], b["remaining_cents"], b["percent_used"]), (40000, 0, 100.0))
-        self.assertEqual(L.copy_budgets(self.c, "2026-03", "2026-04"), 1)
-        self.assertEqual(L.budget_status(self.c, "2026-04")[0]["budget_cents"], 40000)
-        L.set_budget(self.c, self.groceries, "2026-04", 0)
-        self.assertEqual(L.budget_status(self.c, "2026-04"), [])
+        self.assertEqual((b["budget_cents"], b["spent_cents"], b["remaining_cents"], b["percent_used"]),
+                         (40000, 40000, 0, 100.0))
+        # Every month is tracked against the same standing budget, past and future.
+        (b,) = L.budget_status(self.c, "2026-04")
+        self.assertEqual((b["budget_cents"], b["spent_cents"]), (40000, 10000))
+        self.assertEqual(L.budget_status(self.c, "2027-01")[0]["budget_cents"], 40000)
+        # Changing it changes it for every month; 0 removes it.
+        L.set_budget(self.c, self.groceries, 45000)
+        self.assertEqual(L.budget_status(self.c, "2026-04")[0]["budget_cents"], 45000)
+        L.set_budget(self.c, self.groceries, 0)
+        self.assertEqual(L.budget_status(self.c, "2027-01"), [])
+        with self.assertRaises(ValueError):
+            L.set_budget(self.c, self.groceries, "lots")
 
     def test_goals(self):
         g = L.add_goal(self.c, "Trip", 120000, "2027-01-01", saved_cents=20000)

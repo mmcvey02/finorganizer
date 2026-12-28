@@ -8,6 +8,7 @@ import shutil
 import tempfile
 import threading
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -128,6 +129,11 @@ class BankSyncTests(unittest.TestCase):
 
     def setUp(self):
         self.c = db.connect(":memory:")
+        # The fake bank's transactions are dated around TODAY: syncs must see that date,
+        # not the real one (or these tests stop working as the calendar moves on).
+        patcher = mock.patch.object(banksync, "_today", return_value=TODAY)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def remote(self, name):
         conn = banksync.list_connections(self.c)[0]

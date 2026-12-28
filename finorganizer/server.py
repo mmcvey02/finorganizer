@@ -160,10 +160,9 @@ def build_router(app=None):
 
     # budgets
     r.add("GET", "/api/budgets", lambda c, q, b: L.budget_status(c, q.get("month") or month_of(today())))
+    # One standing amount per category, the same every month (any "month" sent is ignored).
     r.add("PUT", "/api/budgets", lambda c, q, b: L.set_budget(
-        c, _int(b.get("category_id")), b.get("month"), _int(b.get("amount_cents", 0))))
-    r.add("POST", "/api/budgets/copy", lambda c, q, b: {"copied": L.copy_budgets(
-        c, b.get("from_month"), b.get("to_month"), bool(b.get("overwrite")))})
+        c, _int(b.get("category_id")), _int(b.get("amount_cents", 0))))
 
     # goals
     r.add("GET", "/api/goals", lambda c, q, b: L.list_goals(c))

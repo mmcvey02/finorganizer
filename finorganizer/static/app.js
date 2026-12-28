@@ -1475,7 +1475,7 @@ pages.budgets = async (params) => {
   view.innerHTML = `
     <div class="page-head"><h1>Budget · ${esc(monthLabel(month, true))}</h1>
       <button class="ghost" id="prev">‹</button><input type="month" id="month" value="${month}"><button class="ghost" id="next">›</button>
-      <button class="ghost" id="copy">Copy last month</button><button class="ghost" id="addcat">+ Category</button></div>
+      <button class="ghost" id="addcat">+ Category</button></div>
     <div class="tiles">
       <div class="card tile"><div class="label">Budgeted</div><div class="value">${money(totalBudget, { whole: true })}</div></div>
       <div class="card tile"><div class="label">Spent</div><div class="value">${money(totalSpent, { whole: true })}</div></div>
@@ -1494,16 +1494,13 @@ pages.budgets = async (params) => {
           <td class="num ${b.remaining_cents < 0 ? "neg" : ""}">${b.budget_cents ? money(b.remaining_cents) : ""}</td>
           <td>${b.budget_cents || b.spent_cents ? progressBar(p, p > 100 ? "over" : p > 85 ? "warn" : "") : ""}</td></tr>`;
       }).join("")).join("")}</tbody></table></div>
-      <p class="muted small">Type an amount and press Enter or click away to save. Clear the field to remove a budget.</p></div>`;
+      <p class="muted small">Budgets are monthly and stay the same every month until you change them; each month's spending is
+        tracked against them (use ‹ › to look at other months). Type an amount and press Enter or click away to save.
+        Clear the field to remove a budget.</p></div>`;
   const go = (m) => (location.hash = `budgets?month=${m}`);
   $("#month").onchange = (e) => e.target.value && go(e.target.value);
   $("#prev").onclick = () => go(shiftMonth(month, -1));
   $("#next").onclick = () => go(shiftMonth(month, 1));
-  $("#copy").onclick = async () => {
-    const r = await attempt(() => api("POST", "/api/budgets/copy", { from_month: shiftMonth(month, -1), to_month: month }));
-    toast(`Copied ${r.copied} budget line(s)`);
-    route();
-  };
   $("#addcat").onclick = async () => {
     const v = await formDialog("New category", [
       { name: "name", label: "Name", required: true },
@@ -1519,7 +1516,7 @@ pages.budgets = async (params) => {
     const save = async () => {
       if (inp.dataset.saved === inp.value) return;
       try {
-        await attempt(() => api("PUT", "/api/budgets", { category_id: Number(inp.dataset.cat), month, amount_cents: toCents(inp.value) }), "Budget saved");
+        await attempt(() => api("PUT", "/api/budgets", { category_id: Number(inp.dataset.cat), amount_cents: toCents(inp.value) }), "Budget saved for every month");
         inp.dataset.saved = inp.value;
         // Re-render totals, keeping focus on whichever budget field the user moved to.
         await new Promise((r) => setTimeout(r));

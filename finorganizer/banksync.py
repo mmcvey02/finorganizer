@@ -436,11 +436,15 @@ def auto_assign(conn, connection_id):
     return used
 
 
+def _today():
+    return dt.date.today()  # its own function so tests can fix the date
+
+
 def sync_connection(conn, connection_id, today=None, _rerun=False):
     c = row(conn.execute("SELECT * FROM connections WHERE id = ?", (connection_id,)))
     if c is None:
         raise NotFound("connection %s not found" % connection_id)
-    today = today or dt.date.today()
+    today = today or _today()
     added = auto_assign(conn, connection_id)
     end = today + dt.timedelta(days=1)
     if c["last_sync"]:

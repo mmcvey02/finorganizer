@@ -244,8 +244,11 @@ enter or import.
 - CSV export.
 
 **Budgeting and expenses**
-- Monthly budgets per category with spent / remaining / progress, last month's spending for
-  reference, and one-click "copy last month".
+- Monthly budgets per category: one standing amount that stays the same every month until you
+  change it, with each month's spent / remaining / progress tracked against it and last month's
+  spending for reference.
+- A "Debt Payment" category for loan and card payments to accounts you don't track here
+  (recognized automatically: student loans, auto loans, card payments, Affirm/Klarna, ...).
 - Recurring bills, subscriptions and paychecks (weekly to yearly): a 60-day calendar, monthly and
   yearly totals, and one click to record everything that's due.
 - Savings goals tracked manually or linked to an account's balance, with the monthly amount needed

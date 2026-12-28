@@ -7,7 +7,7 @@ import math
 import re
 
 from .db import ACCOUNT_TYPES, CATEGORY_KINDS, FREQUENCIES, row, rows
-from .money import next_occurrence, parse_date, parse_month, today
+from .money import next_occurrence, parse_date, today
 
 
 class NotFound(LookupError):
@@ -592,36 +592,23 @@ def delete_transaction(conn, tx_id):
 
 # ---------------------------------------------------------------------- budgets
 
-def set_budget(conn, category_id, month, amount_cents):
-    parse_month(month)
-    if amount_cents is None or int(amount_cents) <= 0:
-        conn.execute("DELETE FROM budgets WHERE category_id = ? AND month = ?", (category_id, month))
+def set_budget(conn, category_id, amount_cents):
+    """Set a category's monthly budget. It's one standing amount, the same every month
+    until it's changed; 0 (or nothing) removes it."""
+    find_category(conn, category_id)
+    amount = 0 if amount_cents in (None, "") else _as_int(amount_cents, "budget")
+    if amount <= 0:
+        conn.execute("DELETE FROM standing_budgets WHERE category_id = ?", (category_id,))
     else:
         conn.execute(
-            "INSERT INTO budgets (category_id, month, amount_cents) VALUES (?, ?, ?)"
-            " ON CONFLICT (category_id, month) DO UPDATE SET amount_cents = excluded.amount_cents",
-            (category_id, month, int(amount_cents)),
-        )
+            "INSERT INTO standing_budgets (category_id, amount_cents) VALUES (?, ?)"
+            " ON CONFLICT (category_id) DO UPDATE SET amount_cents = excluded.amount_cents",
+            (category_id, amount))
     conn.commit()
-
-
-def copy_budgets(conn, from_month, to_month, overwrite=False):
-    """Copy every budget line from one month to another. Returns lines copied."""
-    parse_month(from_month)
-    parse_month(to_month)
-    conflict = "DO UPDATE SET amount_cents = excluded.amount_cents" if overwrite else "DO NOTHING"
-    cur = conn.execute(
-        "INSERT INTO budgets (category_id, month, amount_cents)"
-        " SELECT category_id, ?, amount_cents FROM budgets WHERE month = ? AND true"
-        " ON CONFLICT (category_id, month) " + conflict,
-        (to_month, from_month),
-    )
-    conn.commit()
-    return cur.rowcount
 
 
 def budget_status(conn, month):
-    """Budgeted vs actual spending per category for ``month``."""
+    """Each category's standing budget against what was spent in ``month``."""
     from .money import month_bounds
     start, end = month_bounds(month)
     data = rows(conn.execute(
@@ -631,11 +618,11 @@ def budget_status(conn, month):
                COALESCE((SELECT -SUM(t.amount_cents) FROM transactions t
                          WHERE t.category_id = c.id AND t.date BETWEEN ? AND ?), 0) AS spent_cents
         FROM categories c
-        LEFT JOIN budgets b ON b.category_id = c.id AND b.month = ?
+        LEFT JOIN standing_budgets b ON b.category_id = c.id
         WHERE c.kind = 'expense'
         ORDER BY c.group_name, c.name COLLATE NOCASE
         """,
-        (start, end, month),
+        (start, end),
     ))
     out = []
     for d in data:

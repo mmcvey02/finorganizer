@@ -142,7 +142,7 @@ class AlertTests(Base):
 
     def test_budgets_at_80_and_100_percent(self):
         dining = L.find_category(self.c, "Dining Out")["id"]
-        L.set_budget(self.c, dining, "2026-03", 10000)
+        L.set_budget(self.c, dining, 10000)
         L.add_transaction(self.c, self.chk, "2026-03-02", -8500, "Cafe", dining)
         self.assertIn("budget:%d:2026-03:80" % dining, self.keys())
         L.add_transaction(self.c, self.chk, "2026-03-03", -1500, "Cafe", dining)  # exactly on budget

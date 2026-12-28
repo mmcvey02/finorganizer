@@ -63,6 +63,13 @@ RULES = [
                             "wealthfront", "etrade", "e trade", "td ameritrade", "ameritrade", "merrill edge",
                             "acorns", "stash invest", "m1 finance", "webull", "interactive brokers", "ibkr",
                             "brokerage", "investment", "investments", "invest"]),
+    # Paying down a loan or card that isn't tracked as an account here (payments to one
+    # that is are paired up as transfers instead).
+    ("Debt Payment", "out", ["loan payment", "loan pmt", "student loan", "student loans", "navient", "nelnet",
+                             "sallie mae", "mohela", "aidvantage", "edfinancial", "great lakes educational",
+                             "auto loan", "car loan", "car payment", "personal loan", "credit card payment",
+                             "card payment", "card pymt", "crcardpmt", "lendingclub", "lending club",
+                             "affirm", "klarna", "afterpay"]),
     ("Rent / Mortgage", "out", ["rent", "mortgage", "apartments", "apartment", "property management", "property mgmt", "leasing", "hoa", "home loan"]),
     ("Utilities", "out", ["electric", "electricity", "power", "energy", "water", "sewer", "utility", "utilities", "pg&e", "pge", "con ed", "coned", "duke energy", "dominion", "edison", "national grid", "xcel", "gas co", "natural gas", "trash", "waste management"]),
     ("Phone & Internet", "out", ["verizon", "at&t", "att", "t mobile", "tmobile", "comcast", "xfinity", "spectrum", "cox", "centurylink", "frontier", "optimum", "mint mobile", "cricket", "boost mobile", "google fi", "starlink", "internet", "wireless"]),

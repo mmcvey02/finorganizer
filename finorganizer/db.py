@@ -85,12 +85,21 @@ CREATE INDEX IF NOT EXISTS idx_tx_date ON transactions(date);
 CREATE INDEX IF NOT EXISTS idx_tx_account ON transactions(account_id);
 CREATE INDEX IF NOT EXISTS idx_tx_category ON transactions(category_id);
 
+-- Budgets set month by month (older versions). Only read once, to fill
+-- standing_budgets; kept so older backups still open.
 CREATE TABLE IF NOT EXISTS budgets (
     id INTEGER PRIMARY KEY,
     category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
     month TEXT NOT NULL,
     amount_cents INTEGER NOT NULL,
     UNIQUE (category_id, month)
+);
+
+-- One standing monthly budget per category: the same every month until it's changed,
+-- and each month's spending is tracked against it.
+CREATE TABLE IF NOT EXISTS standing_budgets (
+    category_id INTEGER PRIMARY KEY REFERENCES categories(id) ON DELETE CASCADE,
+    amount_cents INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS goals (
@@ -222,12 +231,14 @@ DEFAULT_CATEGORIES = [
     ("Miscellaneous", "expense", "Other"),
     ("Transfer", "transfer", "Transfers"),
     ("Investments", "investment", "Investing"),
+    ("Debt Payment", "expense", "Debt"),
 ]
 
 # Default categories added in later versions, put into existing databases once (so one
 # you delete stays deleted).
 ADDED_CATEGORIES = [
     ("cat_investments_v1", ("Investments", "investment", "Investing")),
+    ("cat_debt_payment_v1", ("Debt Payment", "expense", "Debt")),
 ]
 
 
@@ -259,7 +270,24 @@ def init_schema(conn):
         if not conn.execute("SELECT 1 FROM settings WHERE key = ?", (key,)).fetchone():
             conn.execute("INSERT OR IGNORE INTO categories (name, kind, group_name) VALUES (?, ?, ?)", category)
             conn.execute("INSERT INTO settings (key, value) VALUES (?, '1')", (key,))
+    if not conn.execute("SELECT 1 FROM settings WHERE key = 'budgets_standing_v1'").fetchone():
+        _standing_budgets_from_monthly(conn)
+        conn.execute("INSERT INTO settings (key, value) VALUES ('budgets_standing_v1', '1')")
     conn.commit()
+
+
+def _standing_budgets_from_monthly(conn):
+    """Budgets used to be set month by month. Each category's standing budget becomes its
+    amount for the latest month up to now (or, if it only had future ones, the earliest)."""
+    import datetime as dt
+    now = dt.date.today().strftime("%Y-%m")
+    conn.execute(
+        """INSERT OR IGNORE INTO standing_budgets (category_id, amount_cents)
+           SELECT b.category_id, b.amount_cents FROM budgets b
+           WHERE b.amount_cents > 0 AND b.month = (
+               SELECT b2.month FROM budgets b2 WHERE b2.category_id = b.category_id
+               ORDER BY b2.month > ?, CASE WHEN b2.month <= ? THEN b2.month END DESC, b2.month
+               LIMIT 1)""", (now, now))
 
 
 def rows(cursor):

@@ -230,11 +230,8 @@ def cmd_budget(conn, a):
     month = getattr(a, "month", None) or month_of(today())
     if a.action == "set":
         cat = L.find_category(conn, a.category, create_kind="expense")
-        L.set_budget(conn, cat["id"], month, to_cents(a.amount))
-        print("Budget for %s in %s set to %s" % (cat["name"], month, fmt(to_cents(a.amount))))
-    elif a.action == "copy":
-        n = L.copy_budgets(conn, a.source, a.dest, a.overwrite)
-        print("Copied %d budget line(s)." % n)
+        L.set_budget(conn, cat["id"], to_cents(a.amount))
+        print("Monthly budget for %s set to %s (every month until you change it)" % (cat["name"], fmt(to_cents(a.amount))))
     else:
         status = L.budget_status(conn, month)
         print("Budget for %s\n" % month)
@@ -607,18 +604,13 @@ def build_parser():
     s.add_argument("--memo", default="")
     s.set_defaults(fn=cmd_transfer)
 
-    s = sub.add_parser("budget", help="monthly budgets")
+    s = sub.add_parser("budget", help="monthly budgets (the same every month until changed)")
     ss = s.add_subparsers(dest="action", required=True)
-    x = ss.add_parser("show")
-    x.add_argument("--month")
-    x = ss.add_parser("set")
+    x = ss.add_parser("show", help="each budget against a month's spending")
+    x.add_argument("--month", help="YYYY-MM (default: this month)")
+    x = ss.add_parser("set", help="set a category's monthly budget (0 removes it)")
     x.add_argument("category")
     x.add_argument("amount")
-    x.add_argument("--month")
-    x = ss.add_parser("copy")
-    x.add_argument("source", help="YYYY-MM")
-    x.add_argument("dest", help="YYYY-MM")
-    x.add_argument("--overwrite", action="store_true")
     s.set_defaults(fn=cmd_budget)
 
     s = sub.add_parser("goal", help="savings goals")

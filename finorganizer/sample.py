@@ -4,7 +4,7 @@ import datetime as dt
 import random
 
 from . import investments, ledger as L
-from .money import add_months, month_of, today
+from .money import add_months, today
 
 
 def _cat(conn, name):
@@ -70,8 +70,7 @@ def load_sample_data(conn, months=6, seed=42):
     for name, amt in [("Groceries", 700_00), ("Dining Out", 300_00), ("Fuel", 200_00),
                       ("Shopping", 250_00), ("Entertainment", 120_00), ("Utilities", 140_00),
                       ("Rent / Mortgage", 1_650_00), ("Subscriptions", 30_00), ("Personal Care", 60_00)]:
-        for k in range(3):
-            L.set_budget(conn, _cat(conn, name), month_of(add_months(end, -k)), amt)
+        L.set_budget(conn, _cat(conn, name), amt)
 
     L.add_goal(conn, "Emergency Fund", 20_000_00, add_months(end, 18).isoformat(), savings)
     L.add_goal(conn, "Japan Trip", 5_000_00, add_months(end, 10).isoformat(), saved_cents=1_200_00)
